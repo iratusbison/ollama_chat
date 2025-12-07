@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    environment:
+      - OLLAMA_NO_GPU=1
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    entrypoint: ["ollama"]
+    command: ["serve"]
+
+  django:
+    build: .
+    container_name: django_app
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    command: >
+      sh -c "gunicorn ollama_chat.wsgi:application --bind 0.0.0.0:8000"
+
+volumes:
+  ollama_data:
+
